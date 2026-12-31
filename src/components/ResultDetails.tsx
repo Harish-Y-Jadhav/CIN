@@ -161,12 +161,12 @@ export function ResultDetails({ row, onClose }: ResultDetailsProps) {
       aria-labelledby="detail-drawer-title"
     >
       <div
-        className="fixed inset-0 bg-slate-900/30 transition-opacity"
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <aside className="relative w-full max-w-lg bg-white h-full border-l border-slate-200 overflow-y-auto flex flex-col">
+      <aside className="relative w-full max-w-lg bg-white h-full border-l border-slate-200 overflow-y-auto flex flex-col animate-drawer-in">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 sticky top-0 bg-white z-10">
           <div className="min-w-0">
             <p className="text-xs text-slate-500 tabular-nums">Line {row.lineNumber}</p>
@@ -299,16 +299,50 @@ export function ResultDetails({ row, onClose }: ResultDetailsProps) {
             <section aria-label="CIN segment breakdown" className="space-y-3">
               <h3 className="text-xs font-semibold text-slate-900">21-Character Segment Breakdown</h3>
 
-              <div className="flex flex-wrap gap-1.5 font-mono text-sm">
-                {segments.map((seg) => (
-                  <div
-                    key={seg.range}
-                    className={`border rounded-md px-2 py-1.5 text-center ${seg.accentClass}`}
-                  >
-                    <div className="font-semibold tracking-wider">{seg.value}</div>
-                    <div className="text-[10px] font-sans opacity-75 mt-0.5">{seg.label}</div>
-                  </div>
-                ))}
+              <div className="bg-slate-900 rounded-xl p-3.5 border border-slate-800">
+                <div className="flex flex-wrap gap-1.5 font-mono text-xs sm:text-[13px]">
+                  {segments.map((seg) => {
+                    const hasError = row.errors.some(
+                      (e) =>
+                        (seg.range === '1' && e.segment === 'LISTING') ||
+                        (seg.range === '2–6' && e.segment === 'INDUSTRY') ||
+                        (seg.range === '7–8' && e.segment === 'STATE') ||
+                        (seg.range === '9–12' && e.segment === 'YEAR') ||
+                        (seg.range === '13–15' && e.segment === 'COMPANY_TYPE') ||
+                        (seg.range === '16–21' && e.segment === 'REG_NUMBER'),
+                    );
+                    const hasWarning =
+                      !hasError &&
+                      row.warnings.some(
+                        (w) =>
+                          (seg.range === '1' && w.segment === 'LISTING') ||
+                          (seg.range === '2–6' && w.segment === 'INDUSTRY') ||
+                          (seg.range === '7–8' && w.segment === 'STATE') ||
+                          (seg.range === '13–15' && w.segment === 'COMPANY_TYPE'),
+                      );
+
+                    const darkSegClass = hasError
+                      ? 'border-red-400 bg-red-500/20 text-red-100'
+                      : hasWarning
+                        ? 'border-amber-400 bg-amber-500/20 text-amber-100'
+                        : 'border-slate-700 bg-slate-800/80 text-slate-100';
+
+                    return (
+                      <div
+                        key={seg.range}
+                        className={`flex-1 min-w-[54px] border rounded-md px-2 py-2 text-center ${darkSegClass}`}
+                      >
+                        <div className="font-semibold tracking-wider tabular-nums">{seg.value}</div>
+                        <div className="text-[10px] font-sans opacity-75 mt-0.5 whitespace-nowrap">
+                          {seg.label}
+                        </div>
+                        <div className="text-[9px] font-mono opacity-60 mt-0.5 tabular-nums">
+                          {seg.range}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <dl className="divide-y divide-slate-200 border border-slate-200 rounded-lg mt-3">

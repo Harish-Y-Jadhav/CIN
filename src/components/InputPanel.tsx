@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Trash2, Upload } from 'lucide-react';
 import { HARD_BATCH_LIMIT, SOFT_BATCH_LIMIT } from '../utils/parseInput';
 
@@ -17,13 +17,13 @@ interface InputPanelProps {
 }
 
 const PLACEHOLDER_TEXT = [
-  'Paste one CIN or LLPIN per line, or drag & drop a .csv / .txt file here:',
-  '',
   'L22210MH1995PLC084781',
   'U62011KA2021PTC148290',
   'AAA-1234',
   'ABB-0492',
 ].join('\n');
+
+const MAX_RENDERED_GUTTER_LINES = 500;
 
 export function InputPanel({
   rawInput,
@@ -39,8 +39,22 @@ export function InputPanel({
   onClear,
 }: InputPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const gutterRef = useRef<HTMLDivElement | null>(null);
   const dragDepthRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  const gutterCount = Math.max(9, Math.min(rawLineCount || 1, MAX_RENDERED_GUTTER_LINES));
+  const gutterNumbers = useMemo(
+    () => Array.from({ length: gutterCount }, (_, i) => i + 1),
+    [gutterCount],
+  );
+  const showOverflowGutterNote = rawLineCount > MAX_RENDERED_GUTTER_LINES;
+
+  const handleTextareaScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
+    if (gutterRef.current) {
+      gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+    }
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -130,16 +144,16 @@ export function InputPanel({
             htmlFor="identifier-textarea"
             className="text-sm font-semibold text-slate-900 block"
           >
-            Enter CIN or LLPIN identifiers
+            Batch Identifier Workbench
           </label>
           <p className="text-xs text-slate-500 mt-0.5">
-            One identifier per line, or drag &amp; drop / upload a .csv or .txt file. Whitespace and casing are normalized automatically.
+            Paste one CIN or LLPIN per line, or drag &amp; drop a <span className="font-mono text-slate-600">.csv</span> / <span className="font-mono text-slate-600">.txt</span> file. Case and whitespace are normalized automatically.
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-600 tabular-nums shrink-0">
-          <span className="font-mono font-medium text-slate-900">{nonEmptyLineCount.toLocaleString()}</span>
-          <span>identifiers</span>
+          <span className="font-mono font-semibold text-slate-900">{nonEmptyLineCount.toLocaleString()}</span>
+          <span>queued</span>
           {rawLineCount > nonEmptyLineCount && (
             <>
               <span aria-hidden="true" className="text-slate-300">·</span>
@@ -152,18 +166,49 @@ export function InputPanel({
       </div>
 
       <div className="p-4 sm:p-6">
-        <textarea
-          id="identifier-textarea"
-          value={rawInput}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          rows={9}
-          spellCheck={false}
-          autoComplete="off"
-          autoCapitalize="characters"
-          placeholder={PLACEHOLDER_TEXT}
-          className="w-full font-mono text-[13px] leading-6 text-slate-900 placeholder:text-slate-400 bg-slate-50/70 border border-slate-200 rounded-lg px-4 py-3 resize-y focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-colors"
-        />
+        {/* Editor frame with synchronized line-number gutter */}
+        <div className="flex border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-600 focus-within:border-blue-600 transition-colors">
+          <div
+            ref={gutterRef}
+            aria-hidden="true"
+            className="hidden sm:block w-11 shrink-0 py-3 pr-2.5 text-right font-mono text-[12px] leading-6 text-slate-400 bg-slate-100/80 border-r border-slate-200/80 select-none overflow-hidden tabular-nums"
+          >
+            {gutterNumbers.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+            {showOverflowGutterNote && <div className="text-slate-400">…</div>}
+          </div>
+
+          <textarea
+            id="identifier-textarea"
+            value={rawInput}
+            onChange={(e) => onChange(e.target.value)}
+            onScroll={handleTextareaScroll}
+            onKeyDown={handleKeyDown}
+            rows={9}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="characters"
+            placeholder={PLACEHOLDER_TEXT}
+            className="w-full font-mono text-[13px] leading-6 text-slate-900 placeholder:text-slate-400/90 bg-transparent px-4 py-3 resize-y focus:outline-none"
+          />
+        </div>
+
+        {/* Quiet inline syntax bar */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              CIN: <span className="font-mono text-slate-700">L/U + 5d + 2L + 4d + 3L + 6d</span>
+            </span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>
+              LLPIN: <span className="font-mono text-slate-700">AAA-1234</span>
+            </span>
+          </div>
+          <span className="hidden lg:inline text-slate-400">
+            Shortcut: Ctrl / Cmd + Enter
+          </span>
+        </div>
 
         <input
           ref={fileInputRef}
@@ -183,7 +228,7 @@ export function InputPanel({
         )}
 
         {!inputError && feedbackMessage && (
-          <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 text-xs text-emerald-800">
+          <div role="status" aria-live="polite" className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-800">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
             <span>{feedbackMessage}</span>
           </div>
@@ -206,7 +251,7 @@ export function InputPanel({
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center flex-wrap gap-2">
             <button
               type="button"
@@ -237,20 +282,15 @@ export function InputPanel({
             </button>
           </div>
 
-          <div className="flex items-center gap-4 justify-end">
-            <span className="hidden xl:inline text-xs text-slate-400">
-              Press Ctrl / Cmd + Enter to validate
-            </span>
-            <button
-              type="button"
-              onClick={onValidate}
-              disabled={isProcessing}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            >
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              {isProcessing ? 'Validating…' : 'Validate Identifiers'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onValidate}
+            disabled={isProcessing}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            {isProcessing ? 'Validating…' : 'Validate Identifiers'}
+          </button>
         </div>
       </div>
     </section>

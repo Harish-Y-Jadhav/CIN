@@ -177,8 +177,8 @@ export function ResultsTable({
                     }
                   }}
                   aria-label={`View details for line ${row.lineNumber}, ${row.normalizedInput}`}
-                  className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-blue-50/60 ${
-                    isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50/90'
+                  className={`cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-blue-50/70 ${
+                    isSelected ? 'bg-blue-50/80' : 'hover:bg-blue-50/35'
                   }`}
                 >
                   <td className="py-3 pl-5 pr-3 text-right font-mono text-xs text-slate-400 tabular-nums print:pl-2">

@@ -51,7 +51,17 @@ export function FormatGuide() {
             </table>
           </div>
         </div>
+      </section>
 
+      <section id="reference-codes" className="scroll-mt-24">
+        <div className="max-w-2xl">
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+            Code Reference Directory
+          </h2>
+          <p className="text-sm text-slate-600 mt-1.5 leading-6">
+            Search the exact state/ROC jurisdiction codes, company classifications, and NIC divisions used by the validator.
+          </p>
+        </div>
         <CodeReferenceLookup />
       </section>
 

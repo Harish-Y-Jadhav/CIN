@@ -5,6 +5,11 @@ interface SummaryCardsProps {
 }
 
 export function SummaryCards({ summary }: SummaryCardsProps) {
+  const total = summary.totalRows || 1;
+  const knownPct = (summary.validKnownCount / total) * 100;
+  const warnPct = (summary.validWarningCount / total) * 100;
+  const invalidPct = (summary.invalidCount / total) * 100;
+
   const stats = [
     {
       label: 'Total Rows',
@@ -64,12 +69,29 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
         {stats.map((item) => (
           <div key={item.label} className="px-4 py-4 sm:px-5">
             <div className="text-xs font-medium text-slate-500">{item.label}</div>
-            <div className={`mt-1 text-2xl font-semibold tracking-tight font-mono tabular-nums ${item.accent}`}>
+            <div className={`mt-1 text-2xl font-bold tracking-tight font-mono tabular-nums ${item.accent}`}>
               {item.value.toLocaleString()}
             </div>
             <div className="mt-1 text-xs text-slate-500 truncate">{item.detail}</div>
           </div>
         ))}
+      </div>
+
+      {/* Subtle proportional outcome hairline bar */}
+      <div
+        aria-hidden="true"
+        className="h-1 w-full bg-slate-100 flex overflow-hidden"
+        title={`Valid: ${summary.validKnownCount}, Warnings: ${summary.validWarningCount}, Invalid: ${summary.invalidCount}`}
+      >
+        {summary.validKnownCount > 0 && (
+          <div className="h-full bg-emerald-600" style={{ width: `${knownPct}%` }} />
+        )}
+        {summary.validWarningCount > 0 && (
+          <div className="h-full bg-amber-500" style={{ width: `${warnPct}%` }} />
+        )}
+        {summary.invalidCount > 0 && (
+          <div className="h-full bg-red-600" style={{ width: `${invalidPct}%` }} />
+        )}
       </div>
     </section>
   );
